@@ -37,6 +37,10 @@ export function classificar(turmas, p) {
   return { com, sem };
 }
 
+// Pontuação na Média (pela classificação anual): 1º = 1,1; 2º = 1,0; 3º = 0,9 … 11º = 0,1
+export const pontosMedia = (pos) => (pos ? Math.max(0, Math.round((12 - pos)) / 10) : null);
+export const fmtPontos = (v) => (v == null ? "—" : v.toFixed(1).replace(".", ","));
+
 export const periodoAnterior = (p) => (p === "t2" ? "t1" : p === "t3" ? "t2" : null);
 
 // Dados da planilha "Projeto Mérito Coletivo" (atualizada até 20/07/2026)

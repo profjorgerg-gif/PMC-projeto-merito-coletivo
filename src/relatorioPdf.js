@@ -2,7 +2,7 @@
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 import cabecalho from "./cabecalho.jpg";
-import { PER, fmt, anual, valorDe, classificar, ordemTurma } from "./ranking.js";
+import { PER, fmt, anual, valorDe, classificar, ordemTurma, pontosMedia, fmtPontos } from "./ranking.js";
 
 const NAVY = [22, 51, 111];
 const OURO = [246, 231, 189];
@@ -68,16 +68,16 @@ export async function baixarRelatorioPdf(turmas, config) {
   autoTable(pdf, {
     startY: y + 2.5,
     margin: { left: M, right: M },
-    head: [["Turma", ...ps.flatMap((p) => [p === "anual" ? "Anual" : PER[p].replace("Trimestre", "Tri"), "Pos."])]],
-    body: codes.map((c) => [c, ...ps.flatMap((p) => { const v = valorDe(turmas[c], p); return [fmt(v), R[p][c] ? R[p][c] + "º" : "—"]; })]),
+    head: [["Turma", ...ps.flatMap((p) => [p === "anual" ? "Anual" : PER[p].replace("Trimestre", "Tri"), "Pos."]), "Pontos"]],
+    body: codes.map((c) => [c, ...ps.flatMap((p) => { const v = valorDe(turmas[c], p); return [fmt(v), R[p][c] ? R[p][c] + "º" : "—"]; }), fmtPontos(pontosMedia(R.anual[c]))]),
     styles: { font: "helvetica", fontSize: 9, cellPadding: 1.6, halign: "center" },
     headStyles: { fillColor: NAVY, textColor: 255 },
-    columnStyles: { 0: { halign: "left", fontStyle: "bold" } },
+    columnStyles: { 0: { halign: "left", fontStyle: "bold" }, 9: { fontStyle: "bold" } },
   });
   y = pdf.lastAutoTable.finalY + 6;
   pdf.setFont("helvetica", "normal"); pdf.setFontSize(8.5); pdf.setTextColor(85, 97, 122);
   pdf.text("Média do trimestre = média aritmética das notas dos estudantes da turma. Média anual parcial = média dos trimestres já lançados.", M, y, { maxWidth: L - 2 * M });
-  pdf.text("Classificação da maior para a menor média; médias iguais (2 casas decimais) dividem a posição.", M, y + 4, { maxWidth: L - 2 * M });
+  pdf.text("Classificação da maior para a menor média; médias iguais (2 casas decimais) dividem a posição. Pontuação na Média (pela posição anual): 1º = 1,1; 2º = 1,0; 3º = 0,9 … 11º = 0,1.", M, y + 4, { maxWidth: L - 2 * M });
 
   // Rodapé com numeração
   const n = pdf.getNumberOfPages();

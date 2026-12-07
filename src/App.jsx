@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { onAuthStateChanged, signInWithPopup, GoogleAuthProvider, signOut } from "firebase/auth";
 import { collection, doc, getDoc, onSnapshot, setDoc, deleteDoc, writeBatch } from "firebase/firestore";
 import { auth, db, configurado } from "./firebase.js";
-import { TRI, PER, fmt, r2, normCode, ordemTurma, anual, valorDe, classificar, periodoAnterior, DADOS_PLANILHA } from "./ranking.js";
+import { TRI, PER, fmt, r2, normCode, ordemTurma, anual, valorDe, classificar, periodoAnterior, pontosMedia, fmtPontos, DADOS_PLANILHA } from "./ranking.js";
 import { extrairNotas, mediaDoLancamento } from "./pdfNotas.js";
 import { baixarRelatorioPdf } from "./relatorioPdf.js";
 import Estudantes from "./Estudantes.jsx";
@@ -220,8 +220,8 @@ function Quadro({ turmas, config }) {
   const ps = ["t1", "t2", "t3", "anual"];
   const R = useMemo(() => { const o = {}; ps.forEach((p) => { o[p] = {}; classificar(turmas, p).com.forEach((x) => (o[p][x.code] = x.pos)); }); return o; }, [turmas]);
   const baixarCsv = () => {
-    const linhas = [["Turma", "Média 1º Tri", "Posição 1º Tri", "Média 2º Tri", "Posição 2º Tri", "Média 3º Tri", "Posição 3º Tri", "Média anual parcial", "Posição anual"].join(";")];
-    codes.forEach((c) => linhas.push([c, ...ps.flatMap((p) => { const v = valorDe(turmas[c], p); return [v == null ? "" : v.toFixed(2).replace(".", ","), R[p][c] ? R[p][c] + "º" : ""]; })].join(";")));
+    const linhas = [["Turma", "Média 1º Tri", "Posição 1º Tri", "Média 2º Tri", "Posição 2º Tri", "Média 3º Tri", "Posição 3º Tri", "Média anual parcial", "Posição anual", "Pontuação na Média"].join(";")];
+    codes.forEach((c) => linhas.push([c, ...ps.flatMap((p) => { const v = valorDe(turmas[c], p); return [v == null ? "" : v.toFixed(2).replace(".", ","), R[p][c] ? R[p][c] + "º" : ""]; }), R.anual[c] ? fmtPontos(pontosMedia(R.anual[c])) : ""].join(";")));
     const blob = new Blob(["﻿" + linhas.join("\r\n")], { type: "text/csv;charset=utf-8" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob); a.download = "Ranking_Merito_Coletivo_2026.csv"; a.click();
@@ -239,12 +239,12 @@ function Quadro({ turmas, config }) {
         )}
       </div>
       <div className="tblwrap"><table>
-        <thead><tr><th>Turma</th>{ps.map((p) => <React.Fragment key={p}><th className="n">{p === "anual" ? "Anual (parcial)" : PER[p]}</th><th className="n">Posição</th></React.Fragment>)}</tr></thead>
+        <thead><tr><th>Turma</th>{ps.map((p) => <React.Fragment key={p}><th className="n">{p === "anual" ? "Anual (parcial)" : PER[p]}</th><th className="n">Posição</th></React.Fragment>)}<th className="n">Pontuação na Média</th></tr></thead>
         <tbody>
           {codes.map((c) => (
-            <tr key={c}><td><b>{c}</b></td>{ps.map((p) => { const pos = R[p][c]; return <React.Fragment key={p}><td className="n">{fmt(valorDe(turmas[c], p))}</td><td className="n">{pos ? (pos <= 3 ? <span className="pill gold">{pos}º</span> : pos + "º") : "—"}</td></React.Fragment>; })}</tr>
+            <tr key={c}><td><b>{c}</b></td>{ps.map((p) => { const pos = R[p][c]; return <React.Fragment key={p}><td className="n">{fmt(valorDe(turmas[c], p))}</td><td className="n">{pos ? (pos <= 3 ? <span className="pill gold">{pos}º</span> : pos + "º") : "—"}</td></React.Fragment>; })}<td className="n"><b>{fmtPontos(pontosMedia(R.anual[c]))}</b></td></tr>
           ))}
-          {!codes.length && <tr><td colSpan={9} className="muted">Sem turmas.</td></tr>}
+          {!codes.length && <tr><td colSpan={10} className="muted">Sem turmas.</td></tr>}
         </tbody>
       </table></div>
     </div>
