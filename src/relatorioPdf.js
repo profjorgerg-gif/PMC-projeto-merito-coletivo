@@ -28,7 +28,7 @@ export async function baixarRelatorioPdf(turmas, config) {
   const img = await imagemComoDataUrl(cabecalho);
   const w = L - 2 * M, h = (w * 505) / 1300;
   pdf.addImage(img, "JPEG", M, 10, w, h);
-  let y = 10 + h + 9;
+  let y = 10 + h + 7;
 
   pdf.setFont("helvetica", "bold"); pdf.setFontSize(15); pdf.setTextColor(...NAVY);
   pdf.text("Relatório do Ranking — Projeto Mérito Coletivo 2026", M, y);
@@ -37,7 +37,7 @@ export async function baixarRelatorioPdf(turmas, config) {
   const agora = new Date();
   const emitido = agora.toLocaleDateString("pt-BR") + " às " + agora.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
   pdf.text(`${config.atualizadoEm ? "Notas atualizadas até " + dataBR(config.atualizadoEm) + "  ·  " : ""}Emitido em ${emitido}`, M, y);
-  y += 7;
+  y += 6;
 
   // 1) Classificação anual parcial
   const anualRank = classificar(turmas, "anual");
@@ -51,12 +51,12 @@ export async function baixarRelatorioPdf(turmas, config) {
       ...anualRank.com.map((x) => [x.pos + "º", x.code, fmt(x.v), anual(x.t).n + " de 3"]),
       ...anualRank.sem.map((x) => ["—", x.code, "sem nota", "0 de 3"]),
     ],
-    styles: { font: "helvetica", fontSize: 9.5, cellPadding: 1.8 },
+    styles: { font: "helvetica", fontSize: 9.5, cellPadding: { top: 1.1, bottom: 1.1, left: 1.8, right: 1.8 } },
     headStyles: { fillColor: NAVY, textColor: 255 },
     columnStyles: { 0: { halign: "center", cellWidth: 22 }, 2: { halign: "right" }, 3: { halign: "center" } },
     didParseCell: (d) => { if (d.section === "body" && d.row.raw[0] === "1º") { d.cell.styles.fillColor = OURO; d.cell.styles.fontStyle = "bold"; } },
   });
-  y = pdf.lastAutoTable.finalY + 9;
+  y = pdf.lastAutoTable.finalY + 7;
 
   // 2) Quadro geral por trimestre
   const ps = ["t1", "t2", "t3", "anual"];
@@ -70,14 +70,15 @@ export async function baixarRelatorioPdf(turmas, config) {
     margin: { left: M, right: M },
     head: [["Turma", ...ps.flatMap((p) => [p === "anual" ? "Anual" : PER[p].replace("Trimestre", "Tri"), "Pos."]), "Pontos"]],
     body: codes.map((c) => [c, ...ps.flatMap((p) => { const v = valorDe(turmas[c], p); return [fmt(v), R[p][c] ? R[p][c] + "º" : "—"]; }), fmtPontos(pontosMedia(R.anual[c]))]),
-    styles: { font: "helvetica", fontSize: 9, cellPadding: 1.6, halign: "center" },
+    styles: { font: "helvetica", fontSize: 9, cellPadding: { top: 1.1, bottom: 1.1, left: 1.6, right: 1.6 }, halign: "center" },
     headStyles: { fillColor: NAVY, textColor: 255 },
     columnStyles: { 0: { halign: "left", fontStyle: "bold" }, 9: { fontStyle: "bold" } },
   });
-  y = pdf.lastAutoTable.finalY + 6;
+  y = pdf.lastAutoTable.finalY + 5;
   pdf.setFont("helvetica", "normal"); pdf.setFontSize(8.5); pdf.setTextColor(85, 97, 122);
   pdf.text("Média do trimestre = média aritmética das notas dos estudantes da turma. Média anual parcial = média dos trimestres já lançados.", M, y, { maxWidth: L - 2 * M });
-  pdf.text("Classificação da maior para a menor média; médias iguais (2 casas decimais) dividem a posição. Pontuação na Média (pela posição anual): 1º = 1,1; 2º = 1,0; 3º = 0,9 … 11º = 0,1.", M, y + 4, { maxWidth: L - 2 * M });
+  pdf.text("Classificação da maior para a menor média; médias iguais (2 casas decimais) dividem a posição.", M, y + 4, { maxWidth: L - 2 * M });
+  pdf.text("Pontuação na Média (pela posição anual): 1º = 1,1; 2º = 1,0; 3º = 0,9 … 11º = 0,1.", M, y + 8, { maxWidth: L - 2 * M });
 
   // Rodapé com numeração
   const n = pdf.getNumberOfPages();
