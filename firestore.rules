@@ -17,6 +17,10 @@ service cloud.firestore {
       allow read: if true;
       allow write: if ehProfessor();
     }
+    // Listas de estudantes: somente o professor lê e grava (dados pessoais).
+    match /estudantes/{turma} {
+      allow read, write: if ehProfessor();
+    }
     // Usado pelo site para conferir se a conta que entrou é de professor.
     match /privado/{doc} {
       allow read, write: if ehProfessor();

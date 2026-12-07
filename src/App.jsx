@@ -5,6 +5,8 @@ import { auth, db, configurado } from "./firebase.js";
 import { TRI, PER, fmt, r2, normCode, ordemTurma, anual, valorDe, classificar, periodoAnterior, DADOS_PLANILHA } from "./ranking.js";
 import { extrairNotas, mediaDoLancamento } from "./pdfNotas.js";
 import { baixarRelatorioPdf } from "./relatorioPdf.js";
+import Estudantes from "./Estudantes.jsx";
+import Certificados from "./Certificados.jsx";
 
 const hoje = () => new Date().toISOString().slice(0, 10);
 const dataBR = (iso) => (iso ? iso.split("-").reverse().join("/") : "");
@@ -33,6 +35,7 @@ export default function App() {
   const [toast, setToast] = useState("");
   const [verificando, setVerificando] = useState(true);
   const [negado, setNegado] = useState("");
+  const [estudantes, setEstudantes] = useState({});
 
   const avisar = (t) => { setToast(t); clearTimeout(avisar._t); avisar._t = setTimeout(() => setToast(""), 3500); };
 
@@ -60,6 +63,15 @@ export default function App() {
     const u3 = onSnapshot(doc(db, "config", "geral"), (d) => setConfig(d.exists() ? d.data() : {}), () => {});
     return () => { u1(); u2(); u3(); };
   }, []);
+
+  useEffect(() => {
+    if (!configurado || !user) { setEstudantes({}); return; }
+    return onSnapshot(collection(db, "estudantes"), (snap) => {
+      const e = {};
+      snap.docs.forEach((d) => { const x = d.data(); e[d.id] = { nomes: x.nomes || [], arquivo: x.arquivo || "", atualizadoEm: x.atualizadoEm || "" }; });
+      setEstudantes(e);
+    }, (err) => console.warn(err));
+  }, [user]);
 
   useEffect(() => {
     const h = () => setView(location.hash.slice(1) || "ranking");
@@ -94,6 +106,8 @@ export default function App() {
             <>
               <button aria-selected={v === "lancar"} onClick={() => ir("lancar")}>Lançar notas</button>
               <button aria-selected={v === "turmas"} onClick={() => ir("turmas")}>Turmas</button>
+              <button aria-selected={v === "estudantes"} onClick={() => ir("estudantes")}>Estudantes</button>
+              <button aria-selected={v === "certificados"} onClick={() => ir("certificados")}>Certificados</button>
               <button onClick={() => { signOut(auth); ir("ranking"); }} title={user.email}>Sair</button>
             </>
           ) : (
@@ -106,6 +120,8 @@ export default function App() {
       {v === "ranking" && <Ranking turmas={turmas} config={config} carregando={carregando} />}
       {v === "lancar" && user && <Lancar turmas={turmas} avisar={avisar} />}
       {v === "turmas" && user && <Turmas turmas={turmas} config={config} avisar={avisar} />}
+      {v === "estudantes" && user && <Estudantes turmas={turmas} estudantes={estudantes} avisar={avisar} msgErro={msgErro} />}
+      {v === "certificados" && user && <Certificados turmas={turmas} estudantes={estudantes} avisar={avisar} />}
       {toast && <div className="toast" role="status">{toast}</div>}
     </Shell>
   );

@@ -33,6 +33,8 @@ function rowsOf(tokens) {
   }
   rows.forEach((r) => {
     r.tk.sort((a, b) => a.x - b.x);
+    // Alguns sistemas (ex.: Professor Online) escrevem cada texto duas vezes para simular negrito
+    r.tk = r.tk.filter((t, i, arr) => !arr.slice(0, i).some((o) => o.t === t.t && Math.abs(o.x - t.x) < 1.5));
     r.text = r.tk.map((t) => t.t).join(" ");
   });
   return rows;
@@ -50,7 +52,7 @@ function detectTri(text) {
   return m ? "t" + m[1] : null;
 }
 
-async function lerPdf(file) {
+export async function lerPdf(file) {
   const buf = await file.arrayBuffer();
   const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(buf) }).promise;
   const pages = [];
