@@ -158,3 +158,8 @@ summary{cursor:pointer;font-weight:600}
 
 nav.tabs .brand{display:flex;align-items:center;gap:8px}
 nav.tabs .brand svg{width:22px;height:22px;fill:none;stroke:#e3b340;stroke-width:1.8}
+
+/* Backup e ano letivo */
+.anoletivo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px;align-items:start}
+.anoletivo .panel{height:100%;box-sizing:border-box;align-content:start}
+.btn.danger-solid{background:var(--bad);border-color:var(--bad);color:#fff}

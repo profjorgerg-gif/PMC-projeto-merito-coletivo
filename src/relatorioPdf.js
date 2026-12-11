@@ -31,7 +31,7 @@ export async function baixarRelatorioPdf(turmas, config) {
   let y = 10 + h + 7;
 
   pdf.setFont("helvetica", "bold"); pdf.setFontSize(15); pdf.setTextColor(...NAVY);
-  pdf.text("Relatório do Ranking — Projeto Mérito Coletivo 2026", M, y);
+  pdf.text(`Relatório do Ranking — Projeto Mérito Coletivo ${config.ano || 2026}`, M, y);
   y += 6;
   pdf.setFont("helvetica", "normal"); pdf.setFontSize(9.5); pdf.setTextColor(85, 97, 122);
   const agora = new Date();

@@ -59,7 +59,7 @@ function pagina(pdf, img, cert, opts, assin) {
   let y = 11 + bh + 7;
 
   pdf.setFont("helvetica", "bold"); pdf.setFontSize(9); pdf.setTextColor(...c.rotulo);
-  pdf.text("PROJETO MÉRITO COLETIVO  ·  TURMA DESTAQUE DO ANO 2026", W / 2, y, { align: "center", charSpace: 0.6 });
+  pdf.text(`PROJETO MÉRITO COLETIVO  ·  TURMA DESTAQUE DO ANO ${opts.ano}`, W / 2, y, { align: "center", charSpace: 0.6 });
   y += 10;
   pdf.setFont("times", "bold"); pdf.setFontSize(30); pdf.setTextColor(...NAVY);
   pdf.text("CERTIFICADO DE MÉRITO", W / 2, y, { align: "center", charSpace: 1 });
@@ -73,7 +73,7 @@ function pagina(pdf, img, cert, opts, assin) {
   pdf.text("Conferido à turma", x, yBloco + 4);
   pdf.setFont("times", "bold"); pdf.setFontSize(24); pdf.setTextColor(...INK);
   pdf.text(cert.turma, x + pdf.getStringUnitWidth("Conferido à turma ") * 12.5 * 0.3528 + 1, yBloco + 4.6);
-  const texto = `pela conquista do ${cert.pos}º lugar no Ranking Oficial de Desempenho Coletivo ${opts.periodoTexto}, com média coletiva ${opts.periodo === "anual" ? "anual " : ""}de ${fmt(cert.media)}, na disciplina de Gestão de Pessoas do 2º ano do Curso Técnico em Administração Integrado – EMIEP 2026.`;
+  const texto = `pela conquista do ${cert.pos}º lugar no Ranking Oficial de Desempenho Coletivo ${opts.periodoTexto}, com média coletiva ${opts.periodo === "anual" ? "anual " : ""}de ${fmt(cert.media)}, na disciplina de Gestão de Pessoas do 2º ano do Curso Técnico em Administração Integrado – EMIEP ${opts.ano}.`;
   pdf.setFont("helvetica", "normal"); pdf.setFontSize(12.5); pdf.setTextColor(...INK);
   const linhas = pdf.splitTextToSize(texto, larg);
   pdf.text(linhas, x, yBloco + 12, { lineHeightFactor: 1.4 });
@@ -131,12 +131,13 @@ export async function gerarCertificados(certs, opts) {
   const img = await imagemComoDataUrl(faixa);
   const assin = opts.assinatura || null;
   const pdf = new jsPDF({ unit: "mm", format: "a4", orientation: "landscape" });
-  const periodoTexto = opts.periodo === "anual" ? "do ano letivo de 2026" : `do ${opts.periodo[1]}º trimestre de 2026`;
-  const o = { ...opts, periodoTexto, dataExtenso: dataPorExtenso(opts.data) };
+  const ano = opts.ano || 2026;
+  const periodoTexto = opts.periodo === "anual" ? `do ano letivo de ${ano}` : `do ${opts.periodo[1]}º trimestre de ${ano}`;
+  const o = { ...opts, ano, periodoTexto, dataExtenso: dataPorExtenso(opts.data) };
   certs.forEach((cert, i) => {
     if (i) pdf.addPage("a4", "landscape");
     pagina(pdf, img, cert, o, assin);
   });
-  pdf.setProperties({ title: "Certificados de Mérito — Projeto Mérito Coletivo 2026", author: "Prof. Jorge Lima Cardoso" });
-  pdf.save(opts.arquivo || "Certificados_Merito_Coletivo_2026.pdf");
+  pdf.setProperties({ title: `Certificados de Mérito — Projeto Mérito Coletivo ${ano}`, author: "Prof. Jorge Lima Cardoso" });
+  pdf.save(opts.arquivo || `Certificados_Merito_Coletivo_${ano}.pdf`);
 }

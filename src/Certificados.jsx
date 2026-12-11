@@ -8,7 +8,7 @@ import { tratarAssinatura, girarCanvas, canvasParaPng } from "./assinaturaImagem
 const hojeLocal = () => new Date().toLocaleDateString("sv-SE"); // AAAA-MM-DD
 
 // Emissão automática dos certificados do pódio (1º, 2º e 3º lugar), um por turma premiada
-export default function Certificados({ turmas, estudantes, avisar }) {
+export default function Certificados({ turmas, estudantes, avisar, ano = 2026 }) {
   const [periodo, setPeriodo] = useState("anual");
   const [data, setData] = useState(hojeLocal());
   const [gerando, setGerando] = useState(false);
@@ -64,7 +64,7 @@ export default function Certificados({ turmas, estudantes, avisar }) {
   const gerar = async (lista, nome) => {
     if (!data) { avisar("Informe a data de emissão."); return; }
     setGerando(true);
-    try { await gerarCertificados(lista, { periodo, data, arquivo: nome, assinatura }); }
+    try { await gerarCertificados(lista, { periodo, data, arquivo: nome, assinatura, ano }); }
     catch (e) { console.warn(e); avisar("Não foi possível gerar os certificados agora."); }
     setGerando(false);
   };
@@ -84,7 +84,7 @@ export default function Certificados({ turmas, estudantes, avisar }) {
           <label className="field" htmlFor="cert-data">Data de emissão
             <input type="date" id="cert-data" value={data} onChange={(e) => setData(e.target.value)} />
           </label>
-          <button className="btn primary" disabled={!certs.length || gerando} onClick={() => gerar(certs, `Certificados_Merito_Coletivo_${periodo === "anual" ? "Anual" : periodo.toUpperCase()}_2026.pdf`)}>
+          <button className="btn primary" disabled={!certs.length || gerando} onClick={() => gerar(certs, `Certificados_Merito_Coletivo_${periodo === "anual" ? "Anual" : periodo.toUpperCase()}_${ano}.pdf`)}>
             {gerando ? "Gerando…" : `Gerar ${certs.length} certificado${certs.length === 1 ? "" : "s"} (PDF)`}
           </button>
         </div>
@@ -132,7 +132,7 @@ export default function Certificados({ turmas, estudantes, avisar }) {
                 <td><b>{c.turma}</b></td>
                 <td className="n">{fmt(c.media)}</td>
                 <td className="n">{c.nomes.length || <span className="pill warn">sem lista</span>}</td>
-                <td><button className="btn small" disabled={gerando} onClick={() => gerar([c], `Certificado_${c.pos}lugar_${c.turma}_2026.pdf`)}>Só este</button></td>
+                <td><button className="btn small" disabled={gerando} onClick={() => gerar([c], `Certificado_${c.pos}lugar_${c.turma}_${ano}.pdf`)}>Só este</button></td>
               </tr>))}</tbody>
           </table></div>
         )}

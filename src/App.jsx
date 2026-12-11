@@ -7,6 +7,7 @@ import { extrairNotas, mediaDoLancamento } from "./pdfNotas.js";
 import { baixarRelatorioPdf } from "./relatorioPdf.js";
 import Estudantes from "./Estudantes.jsx";
 import Certificados from "./Certificados.jsx";
+import AnoLetivo from "./AnoLetivo.jsx";
 
 const hoje = () => new Date().toISOString().slice(0, 10);
 const dataBR = (iso) => (iso ? iso.split("-").reverse().join("/") : "");
@@ -83,7 +84,7 @@ export default function App() {
   const v = !user && view !== "ranking" && view !== "login" ? "login" : user && view === "login" ? "lancar" : view;
 
   if (configurado && v === "login") {
-    return <Login negado={negado} verificando={verificando} voltar={() => ir("ranking")} />;
+    return <Login negado={negado} verificando={verificando} voltar={() => ir("ranking")} ano={config.ano || 2026} />;
   }
 
   if (!configurado) {
@@ -108,6 +109,7 @@ export default function App() {
               <button aria-selected={v === "turmas"} onClick={() => ir("turmas")}>Turmas</button>
               <button aria-selected={v === "estudantes"} onClick={() => ir("estudantes")}>Estudantes</button>
               <button aria-selected={v === "certificados"} onClick={() => ir("certificados")}>Certificados</button>
+              <button aria-selected={v === "ano"} onClick={() => ir("ano")}>Backup</button>
               <button onClick={() => { signOut(auth); ir("ranking"); }} title={user.email}>Sair</button>
             </>
           ) : (
@@ -121,7 +123,8 @@ export default function App() {
       {v === "lancar" && user && <Lancar turmas={turmas} avisar={avisar} />}
       {v === "turmas" && user && <Turmas turmas={turmas} config={config} avisar={avisar} />}
       {v === "estudantes" && user && <Estudantes turmas={turmas} estudantes={estudantes} avisar={avisar} msgErro={msgErro} />}
-      {v === "certificados" && user && <Certificados turmas={turmas} estudantes={estudantes} avisar={avisar} />}
+      {v === "certificados" && user && <Certificados turmas={turmas} estudantes={estudantes} avisar={avisar} ano={config.ano || 2026} />}
+      {v === "ano" && user && <AnoLetivo turmas={turmas} estudantes={estudantes} config={config} avisar={avisar} msgErro={msgErro} />}
       {toast && <div className="toast" role="status">{toast}</div>}
     </Shell>
   );
@@ -154,7 +157,7 @@ function Ranking({ turmas, config, carregando }) {
         <div className="row" style={{ justifyContent: "space-between", alignItems: "end" }}>
           <div className="stack" style={{ gap: 2 }}>
             <span className="eyebrow">{p === "anual" ? "Ranking da média parcial anual" : "Ranking da média do trimestre"}</span>
-            <h2>{p === "anual" ? "Turma Destaque 2026 — parcial anual" : PER[p]}</h2>
+            <h2>{p === "anual" ? `Turma Destaque ${config.ano || 2026} — parcial anual` : PER[p]}</h2>
             {config.atualizadoEm && <span className="note">Atualizado até {dataBR(config.atualizadoEm)}</span>}
           </div>
           <div className="seg" role="group" aria-label="Período">
@@ -224,7 +227,7 @@ function Quadro({ turmas, config }) {
     codes.forEach((c) => linhas.push([c, ...ps.flatMap((p) => { const v = valorDe(turmas[c], p); return [v == null ? "" : v.toFixed(2).replace(".", ","), R[p][c] ? R[p][c] + "º" : ""]; }), R.anual[c] ? fmtPontos(pontosMedia(R.anual[c])) : ""].join(";")));
     const blob = new Blob(["﻿" + linhas.join("\r\n")], { type: "text/csv;charset=utf-8" });
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob); a.download = "Ranking_Merito_Coletivo_2026.csv"; a.click();
+    a.href = URL.createObjectURL(blob); a.download = `Ranking_Merito_Coletivo_${config.ano || 2026}.csv`; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
   return (
@@ -252,7 +255,7 @@ function Quadro({ turmas, config }) {
 }
 
 /* ---------------- login (Modelo A · Pódio) ---------------- */
-function Login({ negado, verificando, voltar }) {
+function Login({ negado, verificando, voltar, ano }) {
   const [erro, setErro] = useState("");
   const [ocupado, setOcupado] = useState(false);
   const entrar = async () => {
@@ -275,7 +278,7 @@ function Login({ negado, verificando, voltar }) {
     <div className="lp">
       <div className="lp-main">
         <div className="lp-hero">
-          <span className="lp-eyebrow">CEDUP HERMANN HERING · Gestão de Pessoas · Ano letivo 2026</span>
+          <span className="lp-eyebrow">CEDUP HERMANN HERING · Gestão de Pessoas · Ano letivo {ano}</span>
           <h1>Projeto Mérito Coletivo: a turma que vence junto.</h1>
           <p className="lp-lead">Ranking oficial de desempenho coletivo. As médias das turmas são calculadas a partir dos relatórios de notas e classificadas do 1º ao último lugar.</p>
           <ul className="lp-list">
@@ -299,7 +302,7 @@ function Login({ negado, verificando, voltar }) {
           <button type="button" className="lp-link" onClick={voltar}>← Ver o ranking das turmas</button>
         </div>
       </div>
-      <footer className="lp-foot">© 2026 Jorge Lima Cardoso · Projeto Mérito Coletivo · CEDUP Hermann Hering</footer>
+      <footer className="lp-foot">© {ano} Jorge Lima Cardoso · Projeto Mérito Coletivo · CEDUP Hermann Hering</footer>
     </div>
   );
 }
