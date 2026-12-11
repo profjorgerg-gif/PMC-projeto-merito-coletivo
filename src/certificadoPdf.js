@@ -44,7 +44,7 @@ function medalha(pdf, cx, cy, pos, c) {
   pdf.text(pos + "º", cx, cy + 3.4, { align: "center" });
 }
 
-function pagina(pdf, img, cert, opts) {
+function pagina(pdf, img, cert, opts, assin) {
   const W = 297, H = 210;
   const c = CORES[cert.pos] || CORES[3];
   // Moldura
@@ -93,7 +93,7 @@ function pagina(pdf, img, cert, opts) {
     const cols = nomes.length <= 30 ? 3 : 4;
     const fonte = nomes.length <= 30 ? 10 : nomes.length <= 36 ? 9.5 : 8.5;
     const linhasPorCol = Math.ceil(nomes.length / cols);
-    const lh = Math.min(4.7, (178 - y) / linhasPorCol);
+    const lh = Math.min(4.7, (163 - y) / Math.max(1, linhasPorCol - 1)); // termina antes da assinatura
     const colW = (W - 52 - (cols - 1) * 6) / cols;
     pdf.setFont("helvetica", "normal"); pdf.setTextColor(...INK);
     nomes.forEach((n, i) => {
@@ -109,6 +109,13 @@ function pagina(pdf, img, cert, opts) {
   // Rodapé: local/data e assinatura do professor regente
   pdf.setFont("helvetica", "normal"); pdf.setFontSize(10.5); pdf.setTextColor(...MUTED);
   pdf.text(`Blumenau (SC), ${opts.dataExtenso}`, 26, 193);
+  // Assinatura digitalizada (guardada na área privada do banco), apoiada sobre a linha
+  if (assin) {
+    const p = pdf.getImageProperties(assin);
+    let aw = 42, ah = (aw * p.height) / p.width;
+    if (ah > 24) { ah = 24; aw = (ah * p.width) / p.height; }
+    pdf.addImage(assin, p.fileType, W - 26 - 45 - aw / 2, 187.5 - ah, aw, ah);
+  }
   pdf.setDrawColor(...INK); pdf.setLineWidth(0.3); pdf.line(W - 26 - 90, 186, W - 26, 186);
   pdf.setFont("helvetica", "bold"); pdf.setFontSize(11); pdf.setTextColor(...INK);
   pdf.text("Prof. Jorge Lima Cardoso", W - 26 - 45, 191, { align: "center" });
@@ -122,12 +129,13 @@ function pagina(pdf, img, cert, opts) {
  */
 export async function gerarCertificados(certs, opts) {
   const img = await imagemComoDataUrl(faixa);
+  const assin = opts.assinatura || null;
   const pdf = new jsPDF({ unit: "mm", format: "a4", orientation: "landscape" });
   const periodoTexto = opts.periodo === "anual" ? "do ano letivo de 2026" : `do ${opts.periodo[1]}º trimestre de 2026`;
   const o = { ...opts, periodoTexto, dataExtenso: dataPorExtenso(opts.data) };
   certs.forEach((cert, i) => {
     if (i) pdf.addPage("a4", "landscape");
-    pagina(pdf, img, cert, o);
+    pagina(pdf, img, cert, o, assin);
   });
   pdf.setProperties({ title: "Certificados de Mérito — Projeto Mérito Coletivo 2026", author: "Prof. Jorge Lima Cardoso" });
   pdf.save(opts.arquivo || "Certificados_Merito_Coletivo_2026.pdf");
