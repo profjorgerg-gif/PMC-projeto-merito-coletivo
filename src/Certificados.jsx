@@ -17,7 +17,18 @@ export default function Certificados({ turmas, estudantes, avisar }) {
 
   useEffect(() => {
     getDoc(doc(db, "privado", "assinatura"))
-      .then((d) => { setAssinatura(d.exists() ? d.data().imagem || null : null); setAssinStatus("ok"); })
+      .then(async (d) => {
+        let img = d.exists() ? d.data().imagem || null : null;
+        // Foto gravada sem tratamento (JPG com o papel): trata e regrava automaticamente
+        if (img && !img.startsWith("data:image/png")) {
+          try {
+            const blob = await (await fetch(img)).blob();
+            img = canvasParaPng(await tratarAssinatura(blob));
+            await setDoc(doc(db, "privado", "assinatura"), { imagem: img, em: new Date().toISOString(), tratadaAutomaticamente: true });
+          } catch (e) { console.warn(e); }
+        }
+        setAssinatura(img); setAssinStatus("ok");
+      })
       .catch((e) => { console.warn(e); setAssinStatus("erro"); });
   }, []);
 
