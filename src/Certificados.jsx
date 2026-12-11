@@ -3,6 +3,7 @@ import { doc, getDoc, setDoc, deleteDoc } from "firebase/firestore";
 import { db } from "./firebase.js";
 import { PER, fmt, classificar } from "./ranking.js";
 import { gerarCertificados } from "./certificadoPdf.js";
+import { tratarAssinatura, girarCanvas, canvasParaPng } from "./assinaturaImagem.js";
 
 const hojeLocal = () => new Date().toLocaleDateString("sv-SE"); // AAAA-MM-DD
 
@@ -20,16 +21,24 @@ export default function Certificados({ turmas, estudantes, avisar }) {
       .catch((e) => { console.warn(e); setAssinStatus("erro"); });
   }, []);
 
-  const enviarAssinatura = (file) => {
+  // Rascunho: a imagem tratada fica na tela para conferir (e girar) antes de gravar
+  const [rascunho, setRascunho] = useState(null); // { canvas, url }
+  const [tratando, setTratando] = useState(false);
+  const mostrar = (canvas) => setRascunho({ canvas, url: canvasParaPng(canvas) });
+  const enviarAssinatura = async (file) => {
     if (!file) return;
-    if (!/^image\/(png|jpeg)$/.test(file.type)) { avisar("Use uma imagem PNG ou JPG."); return; }
-    if (file.size > 700 * 1024) { avisar("A imagem deve ter até 700 KB."); return; }
-    const r = new FileReader();
-    r.onload = async () => {
-      try { await setDoc(doc(db, "privado", "assinatura"), { imagem: r.result, em: new Date().toISOString() }); setAssinatura(r.result); avisar("Assinatura gravada."); }
-      catch (e) { console.warn(e); avisar("Não foi possível gravar a assinatura. Confira as regras do Firestore."); }
-    };
-    r.readAsDataURL(file);
+    if (!/^image\//.test(file.type)) { avisar("Use uma imagem (foto JPG ou PNG)."); return; }
+    setTratando(true);
+    try { mostrar(await tratarAssinatura(file)); }
+    catch (e) { console.warn(e); avisar(e && e.message === "sem-traco" ? "Não encontrei a assinatura na imagem. Tente uma foto com mais luz e o papel ocupando a tela." : "Não consegui abrir esta imagem."); }
+    setTratando(false);
+  };
+  const girar = (graus) => rascunho && mostrar(girarCanvas(rascunho.canvas, graus));
+  const salvarAssinatura = async () => {
+    try {
+      await setDoc(doc(db, "privado", "assinatura"), { imagem: rascunho.url, em: new Date().toISOString() });
+      setAssinatura(rascunho.url); setRascunho(null); avisar("Assinatura gravada.");
+    } catch (e) { console.warn(e); avisar("Não foi possível gravar a assinatura. Confira as regras do Firestore."); }
   };
   const removerAssinatura = async () => {
     try { await deleteDoc(doc(db, "privado", "assinatura")); setAssinatura(null); avisar("Assinatura removida."); }
@@ -75,16 +84,30 @@ export default function Certificados({ turmas, estudantes, avisar }) {
 
       <div className="panel stack">
         <div className="stack" style={{ gap: 2 }}><span className="eyebrow">Assinatura do professor regente</span><h3>Assinatura digitalizada</h3></div>
-        <p className="note" style={{ margin: 0, maxWidth: "72ch" }}>Imagem PNG da assinatura em preto com fundo transparente. Ela fica guardada na área privada do banco (só a sua conta acessa) e entra sobre a linha de assinatura de cada certificado.</p>
+        <p className="note" style={{ margin: 0, maxWidth: "72ch" }}>Envie uma foto da assinatura feita no papel. O sistema tira o fundo, passa o traço para preto e recorta. Confira, gire se precisar e grave. Ela fica guardada na área privada do banco (só a sua conta acessa) e entra sobre a linha de assinatura de cada certificado.</p>
         <div className="row" style={{ alignItems: "center" }}>
           {assinStatus === "carregando" ? <span className="note">Carregando…</span>
             : assinatura ? <img src={assinatura} alt="Assinatura cadastrada" style={{ height: 64, background: "#ffffff", border: "1px solid var(--line)", borderRadius: 8, padding: 6 }} />
             : <span className="pill warn">Nenhuma assinatura cadastrada; os certificados saem só com a linha</span>}
-          <label className="btn small" htmlFor="assin-arquivo" style={{ cursor: "pointer" }}>{assinatura ? "Trocar imagem" : "Enviar imagem"}
-            <input type="file" id="assin-arquivo" accept="image/png,image/jpeg" hidden onChange={(e) => { enviarAssinatura(e.target.files[0]); e.target.value = ""; }} />
+          <label className="btn small" htmlFor="assin-arquivo" style={{ cursor: "pointer" }}>{tratando ? "Tratando…" : assinatura ? "Trocar imagem" : "Enviar imagem"}
+            <input type="file" id="assin-arquivo" accept="image/*" hidden onChange={(e) => { enviarAssinatura(e.target.files[0]); e.target.value = ""; }} />
           </label>
           {assinatura && <button className="btn small danger" onClick={removerAssinatura}>Remover</button>}
         </div>
+        {rascunho && (
+          <div className="result">
+            <span className="eyebrow">Confira antes de gravar</span>
+            <div style={{ background: "#ffffff", border: "1px solid var(--line)", borderRadius: 8, padding: 12, display: "flex", justifyContent: "center" }}>
+              <img src={rascunho.url} alt="Assinatura tratada" style={{ maxHeight: 140, maxWidth: "100%" }} />
+            </div>
+            <div className="row">
+              <button className="btn small" onClick={() => girar(-90)} aria-label="Girar para a esquerda">↺ Girar</button>
+              <button className="btn small" onClick={() => girar(90)} aria-label="Girar para a direita">↻ Girar</button>
+              <button className="btn primary" onClick={salvarAssinatura}>Gravar esta assinatura</button>
+              <button className="btn small" onClick={() => setRascunho(null)}>Cancelar</button>
+            </div>
+          </div>
+        )}
       </div>
 
       <div className="panel stack">
